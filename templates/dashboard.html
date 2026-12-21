@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h3 class="mb-0">Dashboard</h3><div class="text-secondary small">{{ today.strftime('%A, %d %B %Y') }}</div></div>
+  <a class="btn btn-primary" href="{{ url_for('mform', m='assets') }}"><i class="bi bi-plus-lg me-1"></i>New asset</a>
+</div>
+{% if shift_reports is defined %}
+<div class="card mb-3">
+  <div class="card-header bg-transparent fw-semibold border-0 pt-3 d-flex justify-content-between align-items-center">
+    <span>Department shift reports</span>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('shift_reports') }}"><i class="bi bi-upload me-1"></i>Manage reports</a>
+  </div>
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Department</th><th>Report date</th><th>Shift</th><th>File</th><th>Submitted by</th><th></th></tr></thead>
+    <tbody>{% for r in shift_reports %}
+      <tr><td>{{ r.dept }}</td><td>{{ r.report_date.strftime('%d %b %Y') }}</td><td>{{ r.shift }}</td>
+      <td>{{ r.file_name }}</td><td>{{ r.submitted_by or '-' }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('shift_report_download', rid=r.id) }}"><i class="bi bi-download"></i></a></td></tr>
+    {% else %}<tr><td colspan="6" class="text-center text-secondary py-4">No shift reports uploaded.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+<div class="row g-3 mb-3">
+  {% for label, val, icon, c, link in [
+    ('Total assets', kpi.assets, 'bi-pc-display', '#0d6efd', url_for('mlist', m='assets')),
+    ('Open tickets', kpi.open_tickets, 'bi-exclamation-circle', '#dc3545', url_for('tickets')),
+    ('Resolved / closed', kpi.closed_tickets, 'bi-check-circle', '#198754', url_for('tickets')),
+    ('Maintenance due (30 d)', kpi.upcoming, 'bi-calendar-check', '#fd7e14', url_for('mlist', m='maintenance')),
+    ('Out of warranty', kpi.out_of_warranty, 'bi-shield-exclamation', '#6f42c1', url_for('mlist', m='assets'))] %}
+  <div class="col-6 col-lg"><a href="{{ link }}" class="text-decoration-none text-body">
+    <div class="card kpi p-3 h-100" style="--c:{{ c }}"><div class="d-flex justify-content-between align-items-center">
+      <div><div class="num">{{ val }}</div><div class="small text-secondary mt-1">{{ label }}</div></div><i class="bi {{ icon }}"></i></div></div></a></div>
+  {% endfor %}
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-12 col-lg-6"><div class="card p-3 h-100"><h6>Tickets by status</h6><div style="height:280px"><canvas id="cTStatus"></canvas></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-header bg-transparent fw-semibold border-0 pt-3">Recent tickets</div>
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Ticket</th><th>Issue</th><th>Dept</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+    {% for t in recent %}<tr role="button" onclick="location='{{ url_for('ticket_detail', tid=t.id) }}'">
+      <td class="text-nowrap">{{ t.ticket_no }}</td><td>{{ t.title }}</td><td>{{ t.dept or '-' }}</td>
+      <td><span class="badge text-bg-{{ t.priority|badge }}">{{ t.priority }}</span></td>
+      <td><span class="badge text-bg-{{ t.status|badge }}">{{ t.status }}</span></td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-secondary py-4">No tickets yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header bg-transparent fw-semibold border-0 pt-3">Upcoming maintenance</div>
+      <ul class="list-group list-group-flush">{% for d in due %}
+        <li class="list-group-item d-flex justify-content-between bg-transparent"><span>{{ d.asset_tag }} <span class="text-secondary small">{{ d.dept or '' }}</span></span><strong>{{ d.next_due.strftime('%d %b %Y') }}</strong></li>
+        {% else %}<li class="list-group-item text-secondary bg-transparent">Nothing scheduled.</li>{% endfor %}</ul></div>
+    <div class="card"><div class="card-header bg-transparent fw-semibold border-0 pt-3">Oldest equipment in service</div>
+      <ul class="list-group list-group-flush">{% for a in ageing %}
+        <li class="list-group-item d-flex justify-content-between bg-transparent"><span>{{ a.asset_tag }} <span class="text-secondary small">{{ a.make_model or '' }} &middot; {{ a.dept or '' }}</span></span><span>{{ a.purchase_date.year }}</span></li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const C = {{ charts|tojson }};
+const pal=['#0d6efd','#198754','#fd7e14','#dc3545','#6f42c1','#20c997','#ffc107','#0dcaf0'];
+const stCol={'Open':'#dc3545','In Progress':'#ffc107','Resolved':'#0dcaf0','Closed':'#6c757d','Active':'#198754','In Stock':'#0d6efd','Under Repair':'#fd7e14','Retired':'#6c757d'};
+const base={responsive:true,maintainAspectRatio:false};
+const mk=(id,type,d,opts={},colors)=>new Chart(document.getElementById(id),{type,data:{labels:d.labels,datasets:[{data:d.values,backgroundColor:colors||pal,borderColor:type==='line'?pal[0]:undefined,tension:.35,fill:type==='line',borderRadius:6,borderWidth:type==='line'?2:0}]},options:{...base,...opts}});
+mk('cTStatus','doughnut',C.tstatus,{plugins:{legend:{position:'bottom'}}},C.tstatus.labels.map(l=>stCol[l]));
+</script>{% endblock %}

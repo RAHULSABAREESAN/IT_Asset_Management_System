@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Shift Reports{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0"><i class="bi bi-clock-history me-2"></i>Department Shift Reports</h3>
+</div>
+<div class="card p-4 mb-3">
+  <h6 class="mb-3">Upload or replace a report</h6>
+  <form method="post" enctype="multipart/form-data" class="row g-3">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if session.role == 'admin' or session.role == 'support' or session.role == 'user' %}
+    <div class="col-md-4">
+      <label class="form-label">Department</label>
+      <select name="department_id" class="form-select" required>
+        {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+      </select>
+    </div>
+    {% elif departments %}
+    <div class="col-md-4">
+      <label class="form-label">Department</label>
+      <input class="form-control" value="{{ departments[0].name }}" disabled>
+    </div>
+    {% endif %}
+    <div class="col-md-4">
+      <label class="form-label">Report date</label>
+      <input type="date" name="report_date" class="form-control" value="{{ today }}" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Shift</label>
+      <select name="shift" class="form-select" required>
+        <option value="">-- select shift --</option>
+        {% for shift in shifts %}<option>{{ shift }}</option>{% endfor %}
+      </select>
+      <div class="small text-secondary mt-1">First 6 AM-2 PM &middot; Second 2-10 PM &middot; Third 10 PM-6 AM</div>
+    </div>
+    <div class="col-md-8">
+      <label class="form-label">Report file</label>
+      <input type="file" name="report_file" class="form-control" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Notes</label>
+      <input type="text" name="notes" class="form-control" placeholder="Optional">
+    </div>
+    <div class="col-12"><button class="btn btn-primary"><i class="bi bi-upload me-1"></i>Upload report</button></div>
+  </form>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Department</th><th>Date</th><th>Shift</th><th>File</th><th>Submitted by</th><th>Uploaded</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td>{{ r.dept }}</td><td>{{ r.report_date.strftime('%d %b %Y') }}</td><td>{{ r.shift }}</td>
+      <td>{{ r.file_name }}</td><td>{{ r.submitted_by or '-' }}</td>
+      <td class="text-nowrap">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('shift_report_download', rid=r.id) }}"><i class="bi bi-download"></i></a>
+        {% if session.role == 'admin' %}
+        <form class="d-inline" method="post" action="{{ url_for('shift_report_delete', rid=r.id) }}" onsubmit="return confirm('Delete this shift report?')">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+        </form>{% endif %}
+      </td></tr>
+  {% else %}<tr><td colspan="7" class="text-center text-secondary py-5">No shift reports uploaded.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

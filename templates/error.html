@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}{% endblock %}
+{% block bare %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center text-center">
+  <div><h1 class="display-3 fw-bold">{{ e.code }}</h1><p class="text-secondary">{{ {400:'Bad request - please reload the page and try again.',403:'You do not have permission to open this page.',404:'Page not found.'}[e.code] }}</p>
+  <a href="/" class="btn btn-primary">Back to home</a></div></div>
+{% endblock %}

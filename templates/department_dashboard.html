@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ dept.name }} Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <div><h3 class="mb-0">{{ dept.name }} Department</h3><div class="text-secondary small">{{ today.strftime('%A, %d %B %Y') }}</div></div>
+  <a class="btn btn-danger" href="{{ url_for('ticket_new') }}"><i class="bi bi-life-preserver me-1"></i>Raise IT Ticket</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card kpi p-3 h-100" style="--c:#0d6efd"><div class="num">{{ kpi.total_tickets }}</div><div class="small text-secondary">All tickets</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi p-3 h-100" style="--c:#dc3545"><div class="num">{{ kpi.open_tickets }}</div><div class="small text-secondary">Open / in progress</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi p-3 h-100" style="--c:#0dcaf0"><div class="num">{{ kpi.resolved_tickets }}</div><div class="small text-secondary">Resolved</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi p-3 h-100" style="--c:#198754"><div class="num">{{ kpi.closed_tickets }}</div><div class="small text-secondary">Closed</div></div></div>
+</div>
+
+<div class="card p-4 mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Today's Shift Report</h5>
+  </div>
+  <form method="post" action="{{ url_for('shift_reports') }}" enctype="multipart/form-data" class="row g-3 mb-4">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="col-md-3">
+      <label class="form-label">Report date</label>
+      <input type="date" name="report_date" class="form-control" value="{{ today }}" required>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Shift</label>
+      <select name="shift" class="form-select" required>
+        <option value="">-- select shift --</option>
+        {% for shift in shifts %}<option>{{ shift }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Report file</label>
+      <input type="file" name="report_file" class="form-control" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" required>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <button class="btn btn-primary w-100"><i class="bi bi-upload me-1"></i>Upload</button>
+    </div>
+  </form>
+  <div class="row g-3">
+    {% for shift in shifts %}
+    {% set uploaded = reports_today|selectattr('shift','equalto',shift)|list|first %}
+    <div class="col-md-4">
+      <div class="card p-3 h-100 {{ 'border border-success' if uploaded else 'border border-secondary-subtle' }}">
+        <div class="d-flex justify-content-between"><strong>{{ shift }}</strong>
+          {% if uploaded %}<span class="badge text-bg-success">Uploaded</span>{% else %}<span class="badge text-bg-secondary">Pending</span>{% endif %}
+        </div>
+        <div class="small text-secondary mt-2">
+          {% if shift == 'First Shift' %}6:00 AM - 2:00 PM
+          {% elif shift == 'Second Shift' %}2:00 PM - 10:00 PM
+          {% else %}10:00 PM - 6:00 AM{% endif %}
+        </div>
+        {% if uploaded %}
+        <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
+          <a class="small text-truncate" href="{{ url_for('shift_report_download', rid=uploaded.report_id) }}">{{ uploaded.file_name }}</a>
+          <form method="post" action="{{ url_for('shift_report_delete', rid=uploaded.report_id) }}" onsubmit="return confirm('Delete this uploaded report?')">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn btn-sm btn-outline-danger" title="Delete report"><i class="bi bi-trash"></i></button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header bg-transparent fw-semibold border-0 pt-3 d-flex justify-content-between">
+        <span>Department Tickets</span><a class="btn btn-sm btn-outline-danger" href="{{ url_for('ticket_new') }}">Raise ticket</a>
+      </div>
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Ticket</th><th>Issue</th><th>Priority</th><th>Status</th></tr></thead>
+        <tbody>{% for t in tickets %}
+          <tr role="button" onclick="location='{{ url_for('ticket_detail', tid=t.id) }}'">
+            <td>{{ t.ticket_no }}</td><td>{{ t.title }}</td>
+            <td><span class="badge text-bg-{{ t.priority|badge }}">{{ t.priority }}</span></td>
+            <td><span class="badge text-bg-{{ t.status|badge }}">{{ t.status }}</span></td>
+          </tr>
+        {% else %}<tr><td colspan="4" class="text-center text-secondary py-4">No tickets raised.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header bg-transparent fw-semibold border-0 pt-3">Recent Shift Reports</div>
+      <ul class="list-group list-group-flush">{% for r in shift_reports %}
+        <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent">
+          <div><strong>{{ r.shift }}</strong><div class="small text-secondary">{{ r.report_date.strftime('%d %b %Y') }} &middot; {{ r.file_name }}</div></div>
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('shift_report_download', rid=r.id) }}"><i class="bi bi-download"></i></a>
+        </li>
+      {% else %}<li class="list-group-item text-secondary bg-transparent">No shift reports uploaded.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

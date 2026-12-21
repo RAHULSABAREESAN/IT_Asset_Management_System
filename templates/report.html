@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ d.name }} report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div><h3 class="mb-0">IT Report &mdash; {{ d.name }} Department</h3>
+    <div class="text-secondary small">{{ d.location or '' }} &middot; Generated {{ today.strftime('%d %B %Y') }}</div></div>
+  <div class="no-print d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ url_for('reports') }}">Back</a>
+    <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print / Save PDF</button></div>
+</div>
+{% set openc = tix|selectattr('status','in',['Open','In Progress'])|list|length %}
+<div class="row g-3 mb-3">
+  {% for l, v in [('Assets', assets|length), ('Software installs', soft|length), ('Tickets', tix|length), ('Open tickets', openc)] %}
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="fs-3 fw-bold">{{ v }}</div><div class="small text-secondary">{{ l }}</div></div></div>{% endfor %}
+</div>
+{% macro tbl(title, heads) %}<div class="card mb-3"><div class="card-header bg-transparent fw-semibold">{{ title }}</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr>{% for h in heads %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>{{ caller() }}</tbody></table></div></div>{% endmacro %}
+{% call tbl('Hardware assets', ['Asset ID','Type','Make / Model','Serial','Purchased','Warranty till','Assigned to','Status']) %}
+{% for a in assets %}<tr><td>{{ a.asset_tag }}</td><td>{{ a.type }}</td><td>{{ a.make_model or '-' }}</td><td>{{ a.serial_no or '-' }}</td><td>{{ a.purchase_date or '-' }}</td>
+<td class="{{ 'text-danger' if a.warranty_until and a.warranty_until < today }}">{{ a.warranty_until or '-' }}</td><td>{{ a.assigned or '-' }}</td><td>{{ a.status }}</td></tr>
+{% else %}<tr><td colspan="8" class="text-secondary">No assets.</td></tr>{% endfor %}{% endcall %}
+{% call tbl('Software installed', ['Software','Version','Asset','Licence expiry']) %}
+{% for s in soft %}<tr><td>{{ s.name }}</td><td>{{ s.version or '-' }}</td><td>{{ s.asset_tag }}</td><td class="{{ 'text-danger' if s.license_expiry and s.license_expiry < today }}">{{ s.license_expiry or '-' }}</td></tr>
+{% else %}<tr><td colspan="4" class="text-secondary">None recorded.</td></tr>{% endfor %}{% endcall %}
+{% call tbl('Support tickets', ['Ticket','Issue','Asset','Priority','Status','Raised']) %}
+{% for t in tix %}<tr><td>{{ t.ticket_no }}</td><td>{{ t.title }}</td><td>{{ t.asset_tag or '-' }}</td><td>{{ t.priority }}</td><td>{{ t.status }}</td><td>{{ t.created_at.strftime('%d %b %Y') }}</td></tr>
+{% else %}<tr><td colspan="6" class="text-secondary">No tickets.</td></tr>{% endfor %}{% endcall %}
+{% call tbl('Recent maintenance', ['Asset','Type','Date','Work done','Technician','Next due']) %}
+{% for m in maint %}<tr><td>{{ m.asset_tag }}</td><td>{{ m.maint_type }}</td><td>{{ m.maint_date }}</td><td>{{ m.work_done or '-' }}</td><td>{{ m.technician or '-' }}</td><td>{{ m.next_due or '-' }}</td></tr>
+{% else %}<tr><td colspan="6" class="text-secondary">No records.</td></tr>{% endfor %}{% endcall %}
+{% if freq %}{% call tbl('Equipment needing frequent attention', ['Asset','Model','Tickets']) %}
+{% for f in freq %}<tr><td>{{ f.asset_tag }}</td><td>{{ f.make_model or '-' }}</td><td>{{ f.n }}</td></tr>{% endfor %}{% endcall %}{% endif %}
+{% endblock %}

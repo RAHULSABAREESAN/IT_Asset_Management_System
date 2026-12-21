@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ t.ticket_no }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('tickets') }}" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> All tickets</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center my-2">
+  <h3 class="mb-0">{{ t.ticket_no }} <span class="text-secondary fw-normal">&middot; {{ t.title }}</span></h3>
+  <div><span class="badge text-bg-{{ t.priority|badge }} me-1">{{ t.priority }}</span><span class="badge text-bg-{{ t.status|badge }}">{{ t.status }}</span></div>
+</div>
+{# progress tracker #}
+<div class="card p-3 mb-3"><div class="d-flex justify-content-between text-center">
+  {% set idx = STATUSES.index(t.status) %}
+  {% for s in STATUSES %}<div class="flex-fill">
+    <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center {{ 'bg-primary text-white' if loop.index0<=idx else 'bg-body-secondary text-secondary' }}" style="width:34px;height:34px">
+      {% if loop.index0<idx %}<i class="bi bi-check-lg"></i>{% else %}{{ loop.index }}{% endif %}</div>
+    <div class="small mt-1 {{ 'fw-semibold' if loop.index0==idx }}">{{ s }}</div></div>{% endfor %}
+</div></div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card p-4 mb-3"><h6>Details</h6>
+      <p class="mb-3" style="white-space:pre-wrap">{{ t.description or 'No description provided.' }}</p>
+      <dl class="row mb-0 small">
+        <dt class="col-4 text-secondary">Department</dt><dd class="col-8">{{ t.dept or '-' }}</dd>
+        <dt class="col-4 text-secondary">Equipment</dt><dd class="col-8">{{ t.asset_tag or '-' }} {{ '(' ~ t.make_model ~ ')' if t.make_model }}</dd>
+        <dt class="col-4 text-secondary">Raised by</dt><dd class="col-8">{{ t.requester or '-' }}</dd>
+        <dt class="col-4 text-secondary">Assigned to</dt><dd class="col-8">{{ t.assignee or 'Not yet assigned' }}</dd>
+        <dt class="col-4 text-secondary">Raised on</dt><dd class="col-8">{{ t.created_at.strftime('%d %b %Y, %H:%M') }}</dd>
+        <dt class="col-4 text-secondary">Last update</dt><dd class="col-8">{{ t.updated_at.strftime('%d %b %Y, %H:%M') }}</dd></dl></div>
+    {% if session.role != 'user' %}
+    <div class="card p-4"><h6>Update ticket</h6>
+    <form method="post" action="{{ url_for('ticket_update', tid=t.id) }}" class="row g-3"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="col-md-6"><label class="form-label">Status</label><select name="status" class="form-select">{% for s in STATUSES %}<option {{ 'selected' if s==t.status }}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Assign to</label><select name="assigned_to" class="form-select"><option value="">-- unassigned --</option>
+        {% for u in staff %}<option value="{{ u.id }}" {{ 'selected' if u.id==t.assigned_to }}>{{ u.name }}</option>{% endfor %}</select></div>
+      <div class="col-12"><label class="form-label">Remark</label><textarea name="remark" rows="2" class="form-control" placeholder="Action taken, parts replaced, next steps..."></textarea></div>
+      <div class="col-12"><button class="btn btn-primary">Save update</button></div></form></div>
+    {% elif t.status == 'Resolved' %}
+    <div class="card p-4 border border-success"><h6>Is your problem fixed?</h6>
+      <form method="post" action="{{ url_for('ticket_update', tid=t.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="close">
+      <textarea name="remark" rows="2" class="form-control mb-2" placeholder="Optional comment"></textarea>
+      <button class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Yes, close this ticket</button></form></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5"><div class="card p-4"><h6 class="mb-3">History</h6><div class="timeline">
+    {% for h in hist %}<div class="item"><span class="dot"></span>
+      <div><span class="badge text-bg-{{ h.status|badge }}">{{ h.status }}</span> <span class="small text-secondary">{{ h.changed_at.strftime('%d %b %Y, %H:%M') }}</span></div>
+      <div class="small">{{ h.remark or '' }}{% if h.by %} <span class="text-secondary">&mdash; {{ h.by }}</span>{% endif %}</div></div>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

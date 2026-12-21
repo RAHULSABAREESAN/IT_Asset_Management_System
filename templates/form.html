@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% block content %}
+<h3 class="mb-3">{{ 'Edit' if rid else 'Add' }} &middot; {{ cfg.title }}</h3>
+<div class="card p-4" style="max-width:820px">
+<form method="post" class="row g-3"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% for f in fields %}
+  <div class="{{ 'col-12' if f.type=='textarea' else 'col-md-6' }}">
+    <label class="form-label">{{ f.label }}{% if f.req and not (f.type=='password' and rid) %} <span class="text-danger">*</span>{% endif %}</label>
+    {% set v = row.get(f.name) if f.name in row else '' %}
+    {% if f.type == 'select' %}
+      <select name="{{ f.name }}" class="form-select">{% for o in f.opt %}<option {{ 'selected' if v==o }}>{{ o }}</option>{% endfor %}</select>
+    {% elif f.type == 'fk' %}
+      <select name="{{ f.name }}" class="form-select"><option value="">-- none --</option>
+        {% for id, lbl in f.choices %}<option value="{{ id }}" {{ 'selected' if v|string==id|string }}>{{ lbl }}</option>{% endfor %}</select>
+    {% elif f.type == 'textarea' %}
+      <textarea name="{{ f.name }}" rows="3" class="form-control">{{ v or '' }}</textarea>
+    {% elif f.type == 'password' %}
+      <input type="password" name="password" class="form-control" autocomplete="new-password" placeholder="{{ 'Leave blank to keep current' if rid }}">
+    {% else %}
+      <input type="{{ f.type }}" name="{{ f.name }}" value="{{ v if v is not none else '' }}" class="form-control">
+    {% endif %}
+  </div>
+{% endfor %}
+  <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Save</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('mlist', m=m) }}">Cancel</a></div>
+</form></div>
+{% endblock %}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}IT Asset & Support Manager{% endblock %}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');</script>
+<style>
+:root{--brand:#0d6efd;--side:#0f172a}
+body{background:var(--bs-tertiary-bg)}
+.sidebar{background:var(--side);width:250px;min-height:100vh;color:#cbd5e1}
+.sidebar .brand{font-weight:700;color:#fff;letter-spacing:.3px}
+.sidebar .nav-link{color:#cbd5e1;border-radius:.6rem;padding:.55rem .85rem;margin-bottom:.15rem}
+.sidebar .nav-link:hover{background:#1e293b;color:#fff}
+.sidebar .nav-link.active{background:var(--brand);color:#fff}
+.sidebar .nav-link i{width:1.4rem;display:inline-block}
+.main{flex:1;min-width:0}
+.card{border:0;box-shadow:0 1px 3px rgba(0,0,0,.08);border-radius:1rem}
+.kpi{border-left:4px solid var(--c,var(--brand))}
+.kpi .num{font-size:2rem;font-weight:700;line-height:1}
+.kpi i{font-size:1.8rem;color:var(--c,var(--brand));opacity:.85}
+.table thead th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--bs-secondary-color);white-space:nowrap}
+.timeline{border-left:2px solid var(--bs-border-color);margin-left:.5rem;padding-left:1.25rem}
+.timeline .dot{position:absolute;left:-1.6rem;top:.3rem;width:.75rem;height:.75rem;border-radius:50%;background:var(--brand)}
+.timeline .item{position:relative;margin-bottom:1.1rem}
+@media (max-width:991.98px){.sidebar{width:260px}}
+@media print{.sidebar,.no-print,.mobilebar{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}}
+</style>
+</head>
+<body>
+{% if session.uid %}
+<div class="d-flex">
+  <div class="offcanvas-lg offcanvas-start sidebar p-3 d-flex flex-column" tabindex="-1" id="side">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <span class="brand fs-5"><i class="bi bi-hdd-network-fill text-primary me-2"></i>IT Asset Manager</span>
+      <button class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#side"></button>
+    </div>
+    {% set p = request.path %}
+    <nav class="nav flex-column">
+      <a class="nav-link {{ 'active' if p=='/' }}" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a class="nav-link {{ 'active' if p.startswith('/tickets') }}" href="{{ url_for('tickets') }}"><i class="bi bi-life-preserver"></i>{{ 'Support Tickets' if session.role!='user' else 'My Tickets' }}</a>
+      <a class="nav-link {{ 'active' if p.startswith('/shift-reports') }}" href="{{ url_for('shift_reports') }}"><i class="bi bi-clock-history"></i>Shift Reports</a>
+      {% if session.role == 'user' %}
+      <a class="nav-link" href="{{ url_for('ticket_new') }}"><i class="bi bi-plus-circle"></i>Report a Problem</a>
+      {% elif session.role == 'admin' %}
+      <div class="small text-uppercase text-secondary mt-3 mb-1 px-2">Inventory</div>
+      {% for key in ['assets','software','maintenance'] %}
+      <a class="nav-link {{ 'active' if p.startswith('/m/'~key) }}" href="{{ url_for('mlist', m=key) }}"><i class="bi {{ MODS[key].icon }}"></i>{{ MODS[key].title }}</a>
+      {% endfor %}
+      <div class="small text-uppercase text-secondary mt-3 mb-1 px-2">Organisation</div>
+      {% for key in ['departments','users'] %}
+      <a class="nav-link {{ 'active' if p.startswith('/m/'~key) }}" href="{{ url_for('mlist', m=key) }}"><i class="bi {{ MODS[key].icon }}"></i>{{ MODS[key].title }}</a>
+      {% endfor %}
+      <a class="nav-link {{ 'active' if p.startswith('/reports') }}" href="{{ url_for('reports') }}"><i class="bi bi-file-earmark-bar-graph"></i>Reports</a>
+      {% endif %}
+    </nav>
+    <div class="mt-auto pt-4 border-top border-secondary-subtle">
+      <div class="small text-white">{{ session.name }}</div>
+      <div class="small text-secondary mb-2 text-capitalize">{{ session.role }}</div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-light" id="themeBtn" type="button" title="Toggle dark mode"><i class="bi bi-moon-stars"></i></button>
+        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right me-1"></i>Log out</button></form>
+      </div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="mobilebar d-lg-none bg-body border-bottom p-2 d-flex align-items-center gap-2">
+      <button class="btn btn-outline-secondary" data-bs-toggle="offcanvas" data-bs-target="#side"><i class="bi bi-list"></i></button>
+      <strong>IT Asset Manager</strong>
+    </div>
+    <div class="p-3 p-lg-4">
+      {% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}
+      <div class="alert alert-{{ c }} alert-dismissible fade show no-print">{{ m }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
+      {% endfor %}{% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% else %}{% block bare %}{% endblock %}{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.getElementById('themeBtn')?.addEventListener('click',()=>{
+  const t=document.documentElement.getAttribute('data-bs-theme')==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-bs-theme',t);localStorage.setItem('theme',t);});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

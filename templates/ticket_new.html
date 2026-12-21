@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Register complaint{% endblock %}
+{% block content %}
+<h3 class="mb-3">Register an IT complaint</h3>
+<div class="card p-4" style="max-width:760px"><form method="post" class="row g-3"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="col-md-6"><label class="form-label">Department</label>
+    <select name="department_id" id="dept" class="form-select"><option value="">-- select --</option>
+    {% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if d.id==session.dept }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-6"><label class="form-label">Equipment concerned</label>
+    <select name="asset_id" id="asset" class="form-select"><option value="">-- not sure / not listed --</option>
+    {% for a in assets %}<option value="{{ a.id }}" data-dept="{{ a.department_id }}">{{ a.asset_tag }} - {{ a.type }}{% if a.make_model %} ({{ a.make_model }}){% endif %}</option>{% endfor %}</select></div>
+  <div class="col-md-8"><label class="form-label">Problem in short <span class="text-danger">*</span></label>
+    <input name="title" class="form-control" placeholder="e.g. Computer does not start" required maxlength="150"></div>
+  <div class="col-md-4"><label class="form-label">Priority</label>
+    <select name="priority" class="form-select">{% for p in PRIORITIES %}<option {{ 'selected' if p=='Medium' }}>{{ p }}</option>{% endfor %}</select></div>
+  <div class="col-12"><label class="form-label">Details</label><textarea name="description" rows="4" class="form-control" placeholder="What happened? Any error message?"></textarea></div>
+  <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Submit ticket</button><a class="btn btn-outline-secondary" href="{{ url_for('tickets') }}">Cancel</a></div>
+</form></div>
+{% endblock %}
+{% block scripts %}<script>
+const dept=document.getElementById('dept'),asset=document.getElementById('asset');
+function filt(){[...asset.options].forEach(o=>{if(!o.value)return;const ok=!dept.value||o.dataset.dept===dept.value;o.hidden=!ok;o.disabled=!ok;});
+ if(asset.selectedOptions[0]?.disabled)asset.value='';}
+dept.addEventListener('change',filt);filt();
+</script>{% endblock %}

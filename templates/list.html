@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h3 class="mb-0"><i class="bi {{ cfg.icon }} me-2"></i>{{ cfg.title }} <span class="badge text-bg-light fs-6" id="count">{{ rows|length }}</span></h3>
+  <div class="d-flex gap-2">
+    <input id="filter" class="form-control" placeholder="Search..." style="width:220px">
+    {% if m == 'assets' %}<a class="btn btn-outline-secondary" href="{{ url_for('export_assets') }}"><i class="bi bi-download me-1"></i>CSV</a>{% endif %}
+    {% if can_write %}<a class="btn btn-primary" href="{{ url_for('mform', m=m) }}"><i class="bi bi-plus-lg me-1"></i>Add</a>{% endif %}
+  </div>
+</div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0" id="tbl">
+  <thead><tr>{% for k, l in cfg.cols %}<th>{{ l }}</th>{% endfor %}{% if can_write %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in rows %}<tr>
+    {% for k, l in cfg.cols %}{% set v = r[k] %}
+    <td class="{{ 'text-danger fw-semibold' if k in DATE_WARN and v and v < today }}">
+      {% if v is none %}<span class="text-secondary">&mdash;</span>
+      {% elif k in BADGE_COLS %}<span class="badge text-bg-{{ v|badge }}">{{ v }}</span>
+      {% else %}{{ v }}{% endif %}</td>
+    {% endfor %}
+    {% if can_write %}<td class="text-end text-nowrap">
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('mform', m=m, rid=r.id) }}"><i class="bi bi-pencil"></i></a>
+      <form class="d-inline" method="post" action="{{ url_for('mdelete', m=m, rid=r.id) }}" onsubmit="return confirm('Delete this record?')">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td>{% endif %}
+  </tr>{% else %}<tr><td colspan="9" class="text-center text-secondary py-5">No records yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const f=document.getElementById('filter');
+f.addEventListener('input',()=>{const q=f.value.toLowerCase();let n=0;
+ document.querySelectorAll('#tbl tbody tr').forEach(tr=>{const s=tr.textContent.toLowerCase().includes(q);tr.style.display=s?'':'none';if(s)n++;});
+ document.getElementById('count').textContent=n;});
+</script>{% endblock %}
